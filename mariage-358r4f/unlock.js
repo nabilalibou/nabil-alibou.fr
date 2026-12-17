@@ -17,17 +17,27 @@
 
   if (!subtle) { say("Votre navigateur est trop ancien pour ouvrir l'invitation. Essayez avec un navigateur récent."); return; }
 
-  // 1) Key from the link: read once, then removed from the address bar.
+  // 1) Key from the link. It stays in the address bar so the link can be copied and shared.
   var key = null;
   var m = location.hash.match(/^#(?:k=)?([A-Za-z0-9_-]{12,64})$/);
-  if (m) {
-    key = m[1];
-    history.replaceState(null, "", location.pathname + location.search);
-  }
+  if (m) key = m[1];
+
+  // In-page links (#rsvp, #programme…) scroll without replacing the key in the address bar.
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href^="#"]');
+    if (!a || a.getAttribute("href").length < 2) return;
+    var target = document.getElementById(a.getAttribute("href").slice(1));
+    if (!target) return;
+    ev.preventDefault();
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   // 2) Otherwise, the key remembered from a previous visit on this device.
   var saved = null;
   try { saved = localStorage.getItem(STORE); } catch (e) {}
-  if (!key) key = saved;
+  if (!key && saved) {
+    key = saved;
+    history.replaceState(null, "", location.pathname + location.search + "#" + key); // so a copied link works
+  }
   if (!key) { say(NO_LINK); return; }
 
   function get(url) {
